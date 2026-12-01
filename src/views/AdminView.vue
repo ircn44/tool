@@ -13,7 +13,8 @@
             {{ error }}
           </v-alert>
 
-          <!-- Estadísticas de uso -->
+          <!-- Estadísticas de uso (solo para el owner) -->
+          <template v-if="esOwner">
           <h3 class="text-subtitle-1 mb-2">Estadísticas de uso</h3>
           <div v-if="cargando" class="text-center my-4">
             <v-progress-circular indeterminate color="var(--custom-orange-accent)"></v-progress-circular>
@@ -43,6 +44,7 @@
           </template>
 
           <v-divider class="mb-4"></v-divider>
+          </template>
 
           <!-- Solicitudes pendientes -->
           <h3 class="text-subtitle-1 mb-2">Solicitudes pendientes</h3>
@@ -154,8 +156,10 @@ import {
   listarAutorizados,
   aprobarSolicitud,
   rechazarSolicitud,
-  quitarAutorizado
+  quitarAutorizado,
+  esOwner as checkOwner
 } from '../auth'
+import { auth } from '../firebase'
 import { importarCategorias } from '../modelos'
 import { listarEstadisticas } from '../estadisticas'
 
@@ -166,6 +170,7 @@ export default {
       solicitudes: [],
       autorizados: [],
       estadisticas: [],
+      esOwner: false,
       cargando: true,
       accion: '',
       error: '',
@@ -187,14 +192,13 @@ export default {
       this.cargando = true
       this.error = ''
       try {
-        const [sol, aut, est] = await Promise.all([
-          listarSolicitudes(),
-          listarAutorizados(),
-          listarEstadisticas()
-        ])
-        this.solicitudes = sol
-        this.autorizados = aut
-        this.estadisticas = est
+        this.esOwner = await checkOwner(auth.currentUser).catch(() => false)
+        const tareas = [listarSolicitudes(), listarAutorizados()]
+        if (this.esOwner) tareas.push(listarEstadisticas())
+        const res = await Promise.all(tareas)
+        this.solicitudes = res[0]
+        this.autorizados = res[1]
+        this.estadisticas = this.esOwner ? res[2] : []
       } catch (e) {
         this.error = 'No se pudieron cargar los datos. Revisa tu conexión y las reglas de Firestore.'
       } finally {

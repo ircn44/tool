@@ -36,6 +36,13 @@ export async function esAdmin(user) {
   return adm.exists()
 }
 
+// ¿El correo es "owner"? (único que puede ver las estadísticas de uso)
+export async function esOwner(user) {
+  if (!user || !user.email) return false
+  const s = await getDoc(doc(db, 'superadmins', user.email))
+  return s.exists()
+}
+
 // Crea (o actualiza) la solicitud de acceso del usuario. Doc id = email para no duplicar.
 export async function crearSolicitud(user) {
   if (!user || !user.email) return

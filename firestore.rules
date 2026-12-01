@@ -30,6 +30,12 @@ service cloud.firestore {
         && (exists(/databases/$(database)/documents/autorizados/$(correo())) || esAdmin());
     }
 
+    // Owner = único que puede ver las estadísticas de uso.
+    function esOwner() {
+      return estaAutenticado()
+        && exists(/databases/$(database)/documents/superadmins/$(correo()));
+    }
+
     // Lista blanca: cada quien puede leer SU propio documento (para saber si está
     // autorizado al iniciar sesión); solo los admins pueden escribir.
     match /autorizados/{id} {
@@ -41,6 +47,13 @@ service cloud.firestore {
     // admin). La escritura se hace solo a mano desde la consola.
     match /admins/{id} {
       allow read: if estaAutenticado() && (id == correo() || esAdmin());
+      allow write: if false;
+    }
+
+    // Owners (quién ve estadísticas): cada quien lee SU propio documento.
+    // La escritura se hace solo a mano desde la consola.
+    match /superadmins/{id} {
+      allow read: if estaAutenticado() && id == correo();
       allow write: if false;
     }
 
@@ -64,9 +77,9 @@ service cloud.firestore {
     }
 
     // Estadísticas de uso: cada usuario escribe SU propio documento (id = correo);
-    // solo los admins pueden leerlas todas.
+    // solo el owner puede leerlas todas.
     match /estadisticas/{id} {
-      allow read: if esAdmin();
+      allow read: if esOwner();
       allow create, update: if estaAutenticado() && id == correo();
     }
   }
