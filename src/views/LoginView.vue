@@ -90,6 +90,7 @@
 import { signInWithEmailAndPassword, signOut } from 'firebase/auth'
 import { auth } from '../firebase'
 import { signInGoogle, esAutorizado, crearSolicitud } from '../auth'
+import { registrarIngreso } from '../estadisticas'
 
 export default {
   name: 'LoginView',
@@ -112,6 +113,7 @@ export default {
       try {
         const user = await signInGoogle()
         if (await esAutorizado(user)) {
+          registrarIngreso(user)
           const redirect = this.$route.query.redirect || '/'
           this.$router.push(redirect)
         } else {
@@ -134,7 +136,8 @@ export default {
       this.error = ''
       this.loading = true
       try {
-        await signInWithEmailAndPassword(auth, this.email.trim(), this.password)
+        const cred = await signInWithEmailAndPassword(auth, this.email.trim(), this.password)
+        registrarIngreso(cred.user)
         const redirect = this.$route.query.redirect || '/'
         this.$router.push(redirect)
       } catch (e) {

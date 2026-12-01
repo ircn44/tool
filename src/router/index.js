@@ -2,6 +2,7 @@ import { createRouter, createWebHashHistory } from 'vue-router'
 import HomeView from '../views/HomeView.vue'
 import { getCurrentUser } from '../firebase'
 import { esAdmin } from '../auth'
+import { registrarEvento } from '../estadisticas'
 
 const routes = [
   {
@@ -96,6 +97,13 @@ router.beforeEach(async (to) => {
   }
 
   return true
+})
+
+// Registra la apertura de cada sección (para estadísticas de uso).
+router.afterEach((to) => {
+  if (to.name && to.name !== 'login') {
+    registrarEvento('vista:' + to.name)
+  }
 })
 
 export default router

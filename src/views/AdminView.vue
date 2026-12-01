@@ -13,6 +13,37 @@
             {{ error }}
           </v-alert>
 
+          <!-- Estadísticas de uso -->
+          <h3 class="text-subtitle-1 mb-2">Estadísticas de uso</h3>
+          <div v-if="cargando" class="text-center my-4">
+            <v-progress-circular indeterminate color="var(--custom-orange-accent)"></v-progress-circular>
+          </div>
+          <template v-else>
+            <p v-if="estadisticas.length === 0" class="text-caption mb-4" style="color:#9E9E9E;">
+              Aún no hay datos de uso.
+            </p>
+            <v-table v-else density="compact" class="mb-4">
+              <thead>
+                <tr>
+                  <th>Persona</th>
+                  <th class="text-right">Ingresos</th>
+                  <th class="text-right">Copias</th>
+                  <th>Último acceso</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="u in estadisticasOrdenadas" :key="u.id">
+                  <td>{{ u.nombre || u.email }}</td>
+                  <td class="text-right">{{ u.ingresos || 0 }}</td>
+                  <td class="text-right">{{ totalCopias(u) }}</td>
+                  <td>{{ fechaCorta(u.ultimoAcceso) }}</td>
+                </tr>
+              </tbody>
+            </v-table>
+          </template>
+
+          <v-divider class="mb-4"></v-divider>
+
           <!-- Solicitudes pendientes -->
           <h3 class="text-subtitle-1 mb-2">Solicitudes pendientes</h3>
           <div v-if="cargando" class="text-center my-4">
@@ -126,6 +157,7 @@ import {
   quitarAutorizado
 } from '../auth'
 import { importarCategorias } from '../modelos'
+import { listarEstadisticas } from '../estadisticas'
 
 export default {
   name: 'AdminView',
@@ -133,12 +165,18 @@ export default {
     return {
       solicitudes: [],
       autorizados: [],
+      estadisticas: [],
       cargando: true,
       accion: '',
       error: '',
       archivos: [],
       importando: false,
       progreso: ''
+    }
+  },
+  computed: {
+    estadisticasOrdenadas() {
+      return [...this.estadisticas].sort((a, b) => (b.ingresos || 0) - (a.ingresos || 0))
     }
   },
   async mounted() {
@@ -149,9 +187,14 @@ export default {
       this.cargando = true
       this.error = ''
       try {
-        const [sol, aut] = await Promise.all([listarSolicitudes(), listarAutorizados()])
+        const [sol, aut, est] = await Promise.all([
+          listarSolicitudes(),
+          listarAutorizados(),
+          listarEstadisticas()
+        ])
         this.solicitudes = sol
         this.autorizados = aut
+        this.estadisticas = est
       } catch (e) {
         this.error = 'No se pudieron cargar los datos. Revisa tu conexión y las reglas de Firestore.'
       } finally {
@@ -193,6 +236,20 @@ export default {
       } finally {
         this.accion = ''
       }
+    },
+    totalCopias(u) {
+      const acc = u.acciones || {}
+      return Object.keys(acc)
+        .filter((k) => k.indexOf('copiar_') === 0)
+        .reduce((s, k) => s + (acc[k] || 0), 0)
+    },
+    fechaCorta(ts) {
+      try {
+        if (ts && typeof ts.toDate === 'function') {
+          return ts.toDate().toLocaleString('es-CL', { dateStyle: 'short', timeStyle: 'short' })
+        }
+      } catch (e) { /* ignore */ }
+      return '—'
     },
     async importar() {
       this.importando = true

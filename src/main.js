@@ -3,8 +3,10 @@ import App from './App.vue'
 import router from './router'
 import vuetify from './plugins/vuetify'
 import { loadFonts } from './plugins/webfontloader'
+import { iniciarTrackingCopias } from './estadisticas'
 
 loadFonts()
+iniciarTrackingCopias(router)
 
 createApp(App)
   .use(router)

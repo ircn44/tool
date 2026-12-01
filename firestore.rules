@@ -62,5 +62,12 @@ service cloud.firestore {
       allow read: if estaAutorizado();
       allow write: if esAdmin();
     }
+
+    // Estadísticas de uso: cada usuario escribe SU propio documento (id = correo);
+    // solo los admins pueden leerlas todas.
+    match /estadisticas/{id} {
+      allow read: if esAdmin();
+      allow create, update: if estaAutenticado() && id == correo();
+    }
   }
 }
