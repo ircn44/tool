@@ -1,0 +1,11 @@
+{
+  "name": "crear-cuentas",
+  "private": true,
+  "description": "Herramienta local: crea/actualiza cuentas de correo y contraseña en Firebase",
+  "scripts": {
+    "start": "node crear-cuentas.js"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.0.0"
+  }
+}

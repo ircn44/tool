@@ -10,6 +10,12 @@ exportar_modelos.gs
 drive-download-*/
 drive-download-*.zip
 
+# Herramienta de cuentas: credencial de admin, correos y contraseñas (NO publicar)
+herramientas/crear-cuentas/clave-servicio.json
+herramientas/crear-cuentas/usuarios.txt
+herramientas/crear-cuentas/contrasenas.txt
+*firebase-adminsdk*.json
+
 
 # local env files
 .env.local

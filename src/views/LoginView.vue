@@ -137,6 +137,12 @@ export default {
       this.loading = true
       try {
         const cred = await signInWithEmailAndPassword(auth, this.email.trim(), this.password)
+        // También el login con contraseña pasa por la lista blanca.
+        if (!(await esAutorizado(cred.user))) {
+          await signOut(auth)
+          this.error = 'Tu cuenta no está autorizada. Pide acceso al administrador.'
+          return
+        }
         registrarIngreso(cred.user)
         const redirect = this.$route.query.redirect || '/'
         this.$router.push(redirect)
