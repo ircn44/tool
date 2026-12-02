@@ -9,14 +9,16 @@
  *  - la agrega a la lista blanca (colección "autorizados").
  * No toca admins ni superadmins: esos permisos se conservan.
  *
- * Al final muestra las contraseñas y las guarda en contrasenas.txt.
+ * Al final muestra las contraseñas y las agrega al final de contrasenas.txt.
  *
  * Uso (desde esta carpeta):
- *   npm install          (solo la primera vez)
- *   node crear-cuentas.js
+ *   npm install                                (solo la primera vez)
+ *   node crear-cuentas.js                      (todos los de usuarios.txt)
+ *   node crear-cuentas.js correo@x.com         (solo esos correos; deben estar en usuarios.txt)
+ *   node crear-cuentas.js --admin correo@x.com (además les da admin; nunca superadmin)
  *
- * OJO: correrlo de nuevo le genera contraseña NUEVA a cada correo de la lista.
- * Para agregar a alguien más adelante, deja en usuarios.txt solo a esa persona.
+ * OJO: cada correo procesado recibe una contraseña NUEVA. Para sumar a alguien
+ * sin tocar a los demás, pásalo como argumento.
  */
 
 const fs = require('fs')
@@ -64,7 +66,16 @@ async function main() {
   const auth = admin.auth()
   const db = admin.firestore()
 
-  const usuarios = leerUsuarios()
+  const args = process.argv.slice(2)
+  const darAdmin = args.includes('--admin')
+  const soloEstos = args.filter((a) => !a.startsWith('--')).map((a) => a.trim().toLowerCase())
+
+  let usuarios = leerUsuarios()
+  if (soloEstos.length) {
+    const faltan = soloEstos.filter((c) => !usuarios.some((u) => u.correo === c))
+    if (faltan.length) throw new Error('No están en usuarios.txt: ' + faltan.join(', '))
+    usuarios = usuarios.filter((u) => soloEstos.includes(u.correo))
+  }
   if (usuarios.length === 0) throw new Error('usuarios.txt no tiene correos.')
 
   const resultados = []
@@ -103,6 +114,17 @@ async function main() {
         { merge: true }
       )
 
+      if (darAdmin) {
+        await db.collection('admins').doc(u.correo).set(
+          {
+            nombre: u.nombre || user.displayName || '',
+            fecha: admin.firestore.FieldValue.serverTimestamp()
+          },
+          { merge: true }
+        )
+        estado += ' + admin'
+      }
+
       resultados.push({ correo: u.correo, clave, estado })
       console.log(`OK   ${u.correo}  ->  ${clave}   (${estado})`)
     } catch (e) {
@@ -111,8 +133,12 @@ async function main() {
     }
   }
 
-  const texto = resultados.map((r) => `${r.correo}\t${r.clave}\t${r.estado}`).join('\n') + '\n'
-  fs.writeFileSync(RUTA_SALIDA, texto, 'utf8')
+  const fecha = new Date().toLocaleString('es-CL')
+  const texto =
+    `# ${fecha}\n` +
+    resultados.map((r) => `${r.correo}\t${r.clave}\t${r.estado}`).join('\n') +
+    '\n'
+  fs.appendFileSync(RUTA_SALIDA, texto, 'utf8')
   console.log(`\nListo. Contraseñas guardadas en ${RUTA_SALIDA}`)
 }
 
